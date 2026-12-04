@@ -6,178 +6,278 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rota - シフト管理</title>
 <style>
-* { box-sizing: border-box; }
-body {
-  margin: 0;
-  min-height: 100vh;
-  padding: 20px;
-  display: grid;
-  place-items: center;
-  background: #f4f8ff;
-  color: #172554;
-  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
-}
-main {
-  width: 100%;
-  max-width: 420px;
-  padding: 28px 22px;
-  background: white;
-  border-radius: 22px;
-  box-shadow: 0 8px 30px #1e40af14;
-}
-.logo {
-  color: #2563eb;
-  font-size: 28px;
-  font-weight: 800;
-}
-h1 { font-size: 21px; }
-p {
-  color: #64748b;
-  line-height: 1.6;
-  font-size: 14px;
-}
-label {
-  display: block;
-  margin: 22px 0 8px;
-  font-weight: 700;
-}
-input {
-  width: 100%;
-  padding: 15px;
-  border: 1px solid #cbd5e1;
-  border-radius: 12px;
-  font-size: 16px;
-}
-button {
-  width: 100%;
-  padding: 15px;
-  margin-top: 16px;
-  border: 0;
-  border-radius: 12px;
-  background: #2563eb;
-  color: white;
-  font-size: 16px;
-  font-weight: 700;
-}
-.secondary {
-  background: #eaf1ff;
-  color: #1d4ed8;
-  margin-top: 10px;
-}
-.hidden { display: none; }
-.notice {
-  margin-top: 18px;
-  padding: 12px;
-  border-radius: 10px;
-  background: #eff6ff;
-}
-.error {
-  min-height: 22px;
-  margin-top: 8px;
-  color: #dc2626;
-}
+*{box-sizing:border-box}
+body{margin:0;padding:20px;background:#f3f6fc;color:#172554;font-family:-apple-system,BlinkMacSystemFont,sans-serif}
+main{max-width:460px;margin:30px auto;background:white;padding:24px;border-radius:20px;box-shadow:0 8px 30px #1e40af12}
+h1{font-size:23px}.logo{font-size:28px;font-weight:800;color:#2563eb}
+p{color:#64748b;line-height:1.6;font-size:14px}
+label{display:block;margin:18px 0 7px;font-weight:700}
+input{width:100%;padding:14px;border:1px solid #cbd5e1;border-radius:11px;font-size:16px}
+button{width:100%;padding:14px;margin-top:13px;border:0;border-radius:11px;background:#2563eb;color:white;font-size:16px;font-weight:700}
+.secondary{background:#eaf1ff;color:#1d4ed8}
+.hidden{display:none!important}
+.notice{background:#eff6ff;padding:13px;border-radius:10px;margin-top:16px;overflow-wrap:anywhere}
+.error{color:#dc2626;min-height:22px;font-size:14px}
+.code{font-size:25px;font-weight:800;letter-spacing:3px;color:#1d4ed8;text-align:center}
 </style>
 </head>
 <body>
 <main>
-  <div class="logo">Rota</div>
+<div class="logo">Rota</div>
+<p id="status">接続しています...</p>
 
-  <section id="inviteScreen">
-    <h1>招待コードを入力</h1>
-    <p>グループから受け取った招待コードを入力してください。</p>
+<section id="start" class="hidden">
+<h1>シフト管理を始めよう</h1>
+<p>グループを作るか、招待コードを入力して参加してください。</p>
+<button id="showCreate">グループを作成する（管理者）</button>
+<button id="showJoin" class="secondary">招待コードで参加する</button>
+</section>
 
-    <label for="inviteCode">招待コード</label>
-    <input id="inviteCode" type="text"
-      placeholder="招待コードを入力">
-    <div id="inviteError" class="error"></div>
+<section id="create" class="hidden">
+<h1>グループ作成</h1>
+<label for="groupName">グループ名</label>
+<input id="groupName" placeholder="例：アルバイト仲間">
+<label for="adminName">あなたの名前</label>
+<input id="adminName" placeholder="表示する名前">
+<div id="createError" class="error"></div>
+<button id="createButton">グループを作成</button>
+<button class="secondary backButton">戻る</button>
+</section>
 
-    <button id="nextButton">次へ</button>
+<section id="join" class="hidden">
+<h1>招待コードで参加</h1>
+<label for="inviteCode">招待コード</label>
+<input id="inviteCode" placeholder="招待コードを入力" autocapitalize="characters">
+<label for="memberName">あなたの名前</label>
+<input id="memberName" placeholder="表示する名前">
+<div id="joinError" class="error"></div>
+<button id="joinButton">参加する</button>
+<button class="secondary backButton">戻る</button>
+</section>
 
-    <div class="notice">
-      <p>※現在は画面確認用です。招待コードの本当の照合機能はまだありません。</p>
-    </div>
-  </section>
+<section id="home" class="hidden">
+<h1 id="welcome"></h1>
+<p id="groupInfo"></p>
+<div id="adminArea" class="notice hidden">
+<p>管理者用の招待コード</p>
+<div id="currentCode" class="code"></div>
+<button id="copyCode" class="secondary">招待コードをコピー</button>
+<button id="renewCode">招待コードを再発行</button>
+</div>
+<div class="notice">
+<p id="memberInfo"></p>
+</div>
+<button id="leaveButton" class="secondary">この端末の登録を解除</button>
+</section>
 
-  <section id="nameScreen" class="hidden">
-    <h1>名前を登録</h1>
-    <p>グループ内で表示する名前を入力してください。</p>
-
-    <label for="memberName">あなたの名前</label>
-    <input id="memberName" type="text"
-      placeholder="名前を入力">
-    <div id="nameError" class="error"></div>
-
-    <button id="finishButton">登録する</button>
-    <button id="backButton" class="secondary">戻る</button>
-
-    <div class="notice">
-      <p>※名前の保存はFirebase接続後に使えるようになります。</p>
-    </div>
-  </section>
-
-  <section id="doneScreen" class="hidden">
-    <h1>入力できました！</h1>
-    <p id="doneMessage"></p>
-    <div class="notice">
-      <p>ここまでが画面確認用です。次の段階でFirebaseと接続します。</p>
-    </div>
-    <button id="restartButton">最初に戻る</button>
-  </section>
+<div id="message" class="error"></div>
 </main>
 
-<script>
-const inviteScreen = document.getElementById("inviteScreen");
-const nameScreen = document.getElementById("nameScreen");
-const doneScreen = document.getElementById("doneScreen");
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {
+  getAuth, signInAnonymously, onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {
+  getFirestore, doc, getDoc, runTransaction,
+  serverTimestamp, deleteField
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
-document.getElementById("nextButton").onclick = () => {
-  const code = document.getElementById("inviteCode").value.trim();
-  document.getElementById("inviteError").textContent = "";
+const firebaseConfig = {
+  apiKey: "AIzaSyCKHrQxw50-KtvDxIGEGANIMc-5Qihx_w",
+  authDomain: "rota-6a2da.firebaseapp.com",
+  projectId: "rota-6a2da",
+  storageBucket: "rota-6a2da.firebasestorage.app",
+  messagingSenderId: "250509832080",
+  appId: "1:250509832080:web:9239e2f803b828ba40cd15",
+  measurementId: "G-Q2PSMFKKEZ"
+};
 
-  if (!code) {
-    document.getElementById("inviteError").textContent =
-      "招待コードを入力してください。";
-    return;
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const $ = id => document.getElementById(id);
+const screens = ["start","create","join","home"];
+function show(name){
+  screens.forEach(s => $(s).classList.toggle("hidden",s!==name));
+  $("message").textContent="";
+}
+function error(id,msg){$(id).textContent=msg;}
+function makeCode(){
+  const chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let result="";
+  const bytes=new Uint8Array(8);
+  crypto.getRandomValues(bytes);
+  for(const b of bytes) result+=chars[b%chars.length];
+  return result;
+}
+let currentUser=null;
+let session=null;
+
+function saveSession(data){
+  session=data;
+  localStorage.setItem("rotaSession",JSON.stringify(data));
+  showHome();
+}
+function showHome(){
+  if(!session)return;
+  show("home");
+  $("welcome").textContent=session.name+" さん、こんにちは！";
+  $("groupInfo").textContent="グループ："+session.groupName;
+  $("memberInfo").textContent=session.role==="admin"?"あなたは管理者です。":"あなたはメンバーです。";
+  $("adminArea").classList.toggle("hidden",session.role!=="admin");
+  $("currentCode").textContent=session.inviteCode||"";
+}
+async function startApp(user){
+  currentUser=user;
+  $("status").textContent="Firebaseに接続しました";
+  const saved=localStorage.getItem("rotaSession");
+  if(saved){
+    try{
+      const data=JSON.parse(saved);
+      const memberRef=doc(db,"groups",data.groupId,"members",user.uid);
+      const memberSnap=await getDoc(memberRef);
+      if(memberSnap.exists()){
+        const groupSnap=await getDoc(doc(db,"groups",data.groupId));
+        if(groupSnap.exists()){
+          const m=memberSnap.data(),g=groupSnap.data();
+          saveSession({
+            groupId:data.groupId,groupName:g.name,name:m.name,
+            role:m.role,inviteCode:g.inviteCode||""
+          });
+          return;
+        }
+      }
+    }catch(e){console.error(e);}
+    localStorage.removeItem("rotaSession");
   }
-  document.getElementById("memberName").value =
-    localStorage.getItem("memberName") || "";
-  inviteScreen.classList.add("hidden");
-  nameScreen.classList.remove("hidden");
+  session=null;
+  show("start");
+}
+
+$("showCreate").onclick=()=>show("create");
+$("showJoin").onclick=()=>show("join");
+document.querySelectorAll(".backButton").forEach(b=>b.onclick=()=>show("start"));
+
+$("createButton").onclick=async()=>{
+  const name=$("groupName").value.trim();
+  const adminName=$("adminName").value.trim();
+  error("createError","");
+  if(!name||!adminName){error("createError","グループ名と名前を入力してください。");return;}
+  $("createButton").disabled=true;
+  try{
+    const groupRef=doc(db,"groups",crypto.randomUUID());
+    let code="";
+    for(let i=0;i<5;i++){
+      const candidate=makeCode();
+      const inviteRef=doc(db,"inviteCodes",candidate);
+      const created=await runTransaction(db,async tx=>{
+        const existing=await tx.get(inviteRef);
+        if(existing.exists())return false;
+        tx.set(groupRef,{
+          name,adminUid:currentUser.uid,memberCount:1,
+          inviteCode:candidate,createdAt:serverTimestamp()
+        });
+        tx.set(doc(db,"groups",groupRef.id,"members",currentUser.uid),{
+          name:adminName,role:"admin",joinedAt:serverTimestamp()
+        });
+        tx.set(inviteRef,{groupId:groupRef.id});
+        return true;
+      });
+      if(created){code=candidate;break;}
+    }
+    if(!code)throw new Error("招待コードを作成できませんでした。もう一度お試しください。");
+    saveSession({groupId:groupRef.id,groupName:name,name:adminName,role:"admin",inviteCode:code});
+  }catch(e){
+    console.error(e);
+    error("createError","作成できませんでした。Firebaseの設定を確認してください。");
+  }finally{$("createButton").disabled=false;}
 };
 
-document.getElementById("backButton").onclick = () => {
-  nameScreen.classList.add("hidden");
-  inviteScreen.classList.remove("hidden");
+$("joinButton").onclick=async()=>{
+  const code=$("inviteCode").value.trim().toUpperCase();
+  const name=$("memberName").value.trim();
+  error("joinError","");
+  if(!code||!name){error("joinError","招待コードと名前を入力してください。");return;}
+  $("joinButton").disabled=true;
+  try{
+    const inviteRef=doc(db,"inviteCodes",code);
+    const inviteSnap=await getDoc(inviteRef);
+    if(!inviteSnap.exists())throw new Error("招待コードが違います。");
+    const groupId=inviteSnap.data().groupId;
+    const groupRef=doc(db,"groups",groupId);
+    const memberRef=doc(db,"groups",groupId,"members",currentUser.uid);
+    let groupData;
+    await runTransaction(db,async tx=>{
+      const g=await tx.get(groupRef);
+      const m=await tx.get(memberRef);
+      if(!g.exists())throw new Error("グループが見つかりません。");
+      groupData=g.data();
+      if(m.exists())return;
+      if((groupData.memberCount||0)>=10)throw new Error("このグループは満員です。");
+      tx.set(memberRef,{name,role:"member",joinedAt:serverTimestamp()});
+      tx.update(groupRef,{memberCount:(groupData.memberCount||0)+1});
+    });
+    saveSession({groupId,groupName:groupData.name,name,role:"member",inviteCode:""});
+  }catch(e){
+    console.error(e);
+    error("joinError",e.message||"参加できませんでした。");
+  }finally{$("joinButton").disabled=false;}
 };
 
-document.getElementById("finishButton").onclick = () => {
-  const name = document.getElementById("memberName").value.trim();
-  document.getElementById("nameError").textContent = "";
-
-  if (!name) {
-    document.getElementById("nameError").textContent =
-      "名前を入力してください。";
-    return;
-  }
-
-  document.getElementById("doneMessage").textContent =
-    name + " さん、入力ありがとう！";
-
-  nameScreen.classList.add("hidden");
-  doneScreen.classList.remove("hidden");
+$("copyCode").onclick=async()=>{
+  try{
+    await navigator.clipboard.writeText(session.inviteCode);
+    $("message").textContent="招待コードをコピーしました！";
+  }catch(e){$("message").textContent="コードを長押ししてコピーしてください。";}
 };
 
-document.getElementById("restartButton").onclick = () => {
-  document.getElementById("inviteCode").value = "";
-  document.getElementById("memberName").value = "";
-  doneScreen.classList.add("hidden");
-  inviteScreen.classList.remove("hidden");
+$("renewCode").onclick=async()=>{
+  if(!session||session.role!=="admin")return;
+  if(!confirm("新しい招待コードに変更しますか？古いコードは使えなくなります。"))return;
+  try{
+    let newCode="";
+    for(let i=0;i<5;i++){
+      const candidate=makeCode();
+      const newRef=doc(db,"inviteCodes",candidate);
+      const oldRef=doc(db,"inviteCodes",session.inviteCode);
+      const groupRef=doc(db,"groups",session.groupId);
+      const ok=await runTransaction(db,async tx=>{
+        const n=await tx.get(newRef);
+        const g=await tx.get(groupRef);
+        if(n.exists())return false;
+        if(!g.exists()||g.data().adminUid!==currentUser.uid)throw new Error("管理者として確認できません。");
+        tx.set(newRef,{groupId:session.groupId});
+        tx.delete(oldRef);
+        tx.update(groupRef,{inviteCode:candidate});
+        return true;
+      });
+      if(ok){newCode=candidate;break;}
+    }
+    if(!newCode)throw new Error("再発行できませんでした。");
+    session.inviteCode=newCode;
+    localStorage.setItem("rotaSession",JSON.stringify(session));
+    $("currentCode").textContent=newCode;
+    $("message").textContent="招待コードを再発行しました！";
+  }catch(e){console.error(e);$("message").textContent=e.message||"再発行に失敗しました。";}
 };
-// 名前をスマホに保存
-document.getElementById("finishButton").addEventListener("click", () => {
-  const name = document.getElementById("memberName").value.trim();
-  if (name) {
-    localStorage.setItem("memberName", name);
+
+$("leaveButton").onclick=()=>{
+  if(!confirm("この端末の登録情報を解除しますか？グループ自体は削除されません。"))return;
+  localStorage.removeItem("rotaSession");
+  session=null;
+  show("start");
+};
+
+onAuthStateChanged(auth,async user=>{
+  if(user){await startApp(user);}
+  else{
+    try{await signInAnonymously(auth);}
+    catch(e){
+      console.error(e);
+      $("status").textContent="Firebaseに接続できません。設定を確認してください。";
+    }
   }
 });
 </script>
