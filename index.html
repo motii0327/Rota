@@ -41,14 +41,15 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .pill{display:inline-block;padding:4px 9px;border-radius:20px;background:#edf0ff;color:var(--main);font-size:12px}
 .toprow{display:flex;align-items:center;justify-content:space-between;gap:10px}
 #message{position:fixed;bottom:16px;left:12px;right:12px;max-width:720px;margin:auto;padding:13px;border-radius:12px;background:#252a40;color:white;z-index:20;display:none}
-pre{white-space:pre-wrap;word-break:break-all}
 </style>
 </head>
 <body>
+
 <header>
   <strong>Rota</strong>
   <span id="userLabel" class="small">接続中...</span>
 </header>
+
 <main>
   <section id="loading" class="card">読み込み中...</section>
 
@@ -60,6 +61,7 @@ pre{white-space:pre-wrap;word-break:break-all}
       <input id="newGroupName" placeholder="グループ名">
       <button style="width:100%;margin-top:10px" onclick="createGroup()">グループを作成</button>
     </div>
+
     <div class="card">
       <h2>招待コードで参加</h2>
       <label>招待コード</label>
@@ -79,7 +81,9 @@ pre{white-space:pre-wrap;word-break:break-all}
         </div>
         <span id="roleBadge" class="pill"></span>
       </div>
+
       <div class="small" id="myName"></div>
+
       <div id="adminInvite" class="hidden">
         <label>現在の招待コード</label>
         <div class="toprow">
@@ -95,17 +99,12 @@ pre{white-space:pre-wrap;word-break:break-all}
         <h2 style="margin:0">月別シフト</h2>
         <input id="monthPicker" type="month" style="width:auto" onchange="loadMonth()">
       </div>
-      <div id="deadlineInfo" class="notice" style="margin-top:12px"></div>
-      <div id="adminSettings" class="hidden">
-        <label>希望提出締切（月初の何日前か）</label>
-        <input id="deadlineDays" type="number" min="0" max="28" value="7">
-        <button class="secondary" style="width:100%;margin-top:8px" onclick="saveDeadline()">締切を保存</button>
-      </div>
+      <div id="deadlineInfo" class="notice" style="margin-top:12px">提出期限なし</div>
     </div>
 
     <div class="card">
       <h2>シフト希望を提出</h2>
-      <div class="small">各日について希望を選んでください。締切後は変更できません。</div>
+      <div class="small">各日について希望を選んでください。いつでも変更できます。</div>
       <div id="wishList"></div>
       <button id="wishSave" style="width:100%;margin-top:14px" onclick="saveWishes()">希望を保存する</button>
     </div>
@@ -129,14 +128,17 @@ pre{white-space:pre-wrap;word-break:break-all}
       <div id="scheduleList"></div>
       <button id="scheduleSave" class="hidden" style="width:100%;margin-top:14px" onclick="saveSchedule()">シフト表を保存</button>
     </div>
+
     <button class="danger" style="width:100%" onclick="logoutGroup()">この端末のグループ登録を解除</button>
   </section>
 </main>
+
 <div id="message"></div>
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+
 <script>
 const firebaseConfig = {
   apiKey: "AIzaSyCKHrQxwq50-KtvDxIGEGANIMc-5Qihx_w",
@@ -169,7 +171,7 @@ const memberRef = () => groupRef().collection("members");
 const monthRef = () => groupRef().collection("months").doc(monthKey);
 const wishRef = () => monthRef().collection("wishes");
 
-function msg(text, error=false) {
+function msg(text,error=false) {
   const el=$("message");
   el.textContent=text;
   el.style.background=error?"#a83232":"#252a40";
@@ -177,83 +179,283 @@ function msg(text, error=false) {
   clearTimeout(window.msgTimer);
   window.msgTimer=setTimeout(()=>el.style.display="none",3500);
 }
+
 function show(id) {
   ["loading","start","app"].forEach(x=>$(x).classList.add("hidden"));
   $(id).classList.remove("hidden");
 }
+
 function esc(s) {
-  return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  return String(s??"").replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
 }
+
 function makeCode() {
   const chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   let out="";
   for(let i=0;i<8;i++) out+=chars[Math.floor(Math.random()*chars.length)];
   return out;
 }
+
 function monthDates(key) {
   const [y,m]=key.split("-").map(Number);
   const n=new Date(y,m,0).getDate();
   return Array.from({length:n},(_,i)=>{
-    const d=new Date(y,m-1,i+1);
     return key+"-"+String(i+1).padStart(2,"0");
   });
 }
+
 function fmtDate(s) {
   const d=new Date(s+"T00:00:00");
   return `${d.getMonth()+1}/${d.getDate()}（${["日","月","火","水","木","金","土"][d.getDay()]}）`;
 }
+
 function defaultMonth() {
   const d=new Date();
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`;
 }
 
+/* ログイン */
 auth.onAuthStateChanged(async user=>{
   if(!user) {
-    try { await auth.signInAnonymously(); }
-    catch(e){
-  console.error("Firebaseログインエラー:",e);
-  msg("ログインエラー："+e.code+" / "+e.message,true);
-  show("start");
-}
+    try {
+      await auth.signInAnonymously();
+    } catch(e) {
+      console.error("Firebaseログインエラー:",e);
+      msg("ログインエラー："+e.code+" / "+e.message,true);
+      show("start");
+    }
     return;
   }
+
   uid=user.uid;
   $("userLabel").textContent="接続済み";
+
   const saved=localStorage.getItem("rotaGroup");
+
   if(saved) {
     groupId=saved;
+
     try {
       const m=await memberRef().doc(uid).get();
+
       if(m.exists) {
         me=m.data();
         await enterGroup();
         return;
       }
-    } catch(e) { console.error(e); }
+    } catch(e) {
+      console.error(e);
+    }
+
     localStorage.removeItem("rotaGroup");
   }
+
   show("start");
 });
 
+/* グループ作成 */
+async function createGroup() {
+  const name=$("newGroupName").value.trim();
+
+  if(!name) return msg("グループ名を入力してください",true);
+  if(name.length>30) return msg("グループ名は30文字以内にしてください",true);
+
+  try {
+    const ref=db.collection("groups").doc();
+    const code=makeCode();
+
+    await ref.set({
+      name,
+      ownerId:uid,
+      createdAt:firebase.firestore.FieldValue.serverTimestamp()
+    });
+
+    await ref.collection("members").doc(uid).set({
+      uid,
+      name:"管理者",
+      role:"admin",
+      joinedAt:firebase.firestore.FieldValue.serverTimestamp()
+    });
+
+    await db.collection("inviteCodes").doc(code).set({
+      groupId:ref.id,
+      ownerId:uid,
+      active:true,
+      createdAt:firebase.firestore.FieldValue.serverTimestamp()
+    });
+
+    await ref.collection("private").doc("invite").set({code});
+
+    groupId=ref.id;
+    me={uid,name:"管理者",role:"admin"};
+
+    localStorage.setItem("rotaGroup",groupId);
+
+    await enterGroup();
+    msg("グループを作成しました");
+
+  } catch(e) {
+    console.error(e);
+    msg("作成できませんでした："+e.message,true);
+  }
+}
+
+/* グループ参加 */
+async function joinGroup() {
+  const code=$("joinCode").value.trim().toUpperCase();
+  const name=$("joinName").value.trim();
+
+  if(!code||!name) return msg("招待コードと名前を入力してください",true);
+  if(name.length>20) return msg("名前は20文字以内にしてください",true);
+
+  try {
+    const invite=await db.collection("inviteCodes").doc(code).get();
+
+    if(!invite.exists||!invite.data().active) {
+      return msg("招待コードが無効です",true);
+    }
+
+    const gid=invite.data().groupId;
+    const ref=db.collection("groups").doc(gid);
+    const existing=await ref.collection("members").doc(uid).get();
+
+    if(existing.exists) {
+      groupId=gid;
+      me=existing.data();
+      localStorage.setItem("rotaGroup",gid);
+      await enterGroup();
+      return;
+    }
+
+    await ref.collection("members").doc(uid).set({
+      uid,
+      name,
+      role:"member",
+      inviteCode:code,
+      joinedAt:firebase.firestore.FieldValue.serverTimestamp()
+    });
+
+    groupId=gid;
+    me={uid,name,role:"member"};
+
+    localStorage.setItem("rotaGroup",gid);
+
+    await enterGroup();
+    msg("グループに参加しました");
+
+  } catch(e) {
+    console.error(e);
+    msg("参加できませんでした："+e.message,true);
+  }
+}
+
+/* グループ画面 */
+async function enterGroup() {
+  try {
+    const snap=await groupRef().get();
+
+    if(!snap.exists) throw new Error("グループが見つかりません");
+
+    group=snap.data();
+    isAdmin=me.role==="admin";
+
+    $("groupName").textContent=group.name;
+    $("myName").textContent="参加者："+me.name;
+    $("roleBadge").textContent=isAdmin?"管理者":"メンバー";
+
+    $("adminPanel").classList.toggle("hidden",!isAdmin);
+    $("adminInvite").classList.toggle("hidden",!isAdmin);
+    $("scheduleSave").classList.toggle("hidden",!isAdmin);
+
+    $("monthPicker").value=defaultMonth();
+
+    if(isAdmin) await loadInvite();
+
+    await loadMonth();
+    show("app");
+
+  } catch(e) {
+    console.error(e);
+    localStorage.removeItem("rotaGroup");
+    show("start");
+    msg("グループを読み込めません："+e.message,true);
+  }
+}
+
+/* 招待コード */
+async function loadInvite() {
+  try {
+    const s=await groupRef().collection("private").doc("invite").get();
+    $("inviteText").textContent=s.exists?s.data().code:"未設定";
+  } catch(e) {
+    console.error(e);
+  }
+}
+
+async function copyInvite() {
+  const code=$("inviteText").textContent;
+
+  try {
+    await navigator.clipboard.writeText(code);
+    msg("招待コードをコピーしました");
+  } catch(e) {
+    msg("コピーできませんでした。コードを長押ししてコピーしてください",true);
+  }
+}
+
+async function regenerateInvite() {
+  if(!confirm("現在の招待コードを無効にして、新しいコードを発行しますか？")) return;
+
+  try {
+    const privateRef=groupRef().collection("private").doc("invite");
+    const old=await privateRef.get();
+    const newCode=makeCode();
+
+    if(old.exists) {
+      await db.collection("inviteCodes").doc(old.data().code).update({active:false});
+    }
+
+    await db.collection("inviteCodes").doc(newCode).set({
+      groupId,
+      ownerId:uid,
+      active:true,
+      createdAt:firebase.firestore.FieldValue.serverTimestamp()
+    });
+
+    await privateRef.set({code:newCode});
+
+    await loadInvite();
+    msg("新しい招待コードを発行しました");
+
+  } catch(e) {
+    msg("再発行できません："+e.message,true);
+  }
+}
+
+/* 月別データ */
 async function loadMonth() {
   monthKey=$("monthPicker").value;
   if(!monthKey) return;
+
   try {
     let snap=await monthRef().get();
+
     if(!snap.exists&&isAdmin) {
       await monthRef().set({
-        required:{},schedule:{}
+        required:{},
+        schedule:{}
       });
       snap=await monthRef().get();
     }
+
     monthData=snap.exists?snap.data():{};
+    scheduleDraft=JSON.parse(JSON.stringify(monthData.schedule||{}));
+
     const days=monthDates(monthKey);
 
     $("deadlineInfo").textContent="提出期限なし";
-    $("deadlineInfo").classList.remove("error");
-
-    if($("deadlineDays")) $("deadlineDays").value=0;
-
     $("wishSave").disabled=false;
 
     $("wishList").innerHTML=days.map(day=>`
@@ -266,293 +468,220 @@ async function loadMonth() {
             <option value="off">休み希望</option>
           </select>
         </div>
-      </div>`).join("");
+      </div>
+    `).join("");
 
     await loadMyWish();
+    await loadAdminData();
 
-    if(isAdmin) {
-      await loadAdminData();
-      renderRequired();
-    }
+    if(isAdmin) renderRequired();
+
     renderSchedule();
+
   } catch(e) {
     console.error(e);
     msg("月データを読み込めません："+e.message,true);
   }
 }
 
-  const name=$("newGroupName").value.trim();
-  if(!name) return msg("グループ名を入力してください",true);
-  try {
-    const ref=db.collection("groups").doc();
-    const code=makeCode();
-    await ref.set({
-      name,ownerId:uid,createdAt:firebase.firestore.FieldValue.serverTimestamp(),
-      deadlineDays:7
-    });
-    await ref.collection("members").doc(uid).set({
-      uid,name:"管理者",role:"admin",joinedAt:firebase.firestore.FieldValue.serverTimestamp()
-    });
-    await db.collection("inviteCodes").doc(code).set({
-      groupId:ref.id,ownerId:uid,active:true,
-      createdAt:firebase.firestore.FieldValue.serverTimestamp()
-    });
-    await ref.collection("private").doc("invite").set({code});
-    groupId=ref.id;
-    me={uid,name:"管理者",role:"admin"};
-    localStorage.setItem("rotaGroup",groupId);
-    await enterGroup();
-    msg("グループを作成しました");
-  } catch(e) {
-    console.error(e); msg("作成できませんでした："+e.message,true);
-  }
-}
-
-async function joinGroup() {
-  const code=$("joinCode").value.trim().toUpperCase();
-  const name=$("joinName").value.trim();
-  if(!code||!name) return msg("招待コードと名前を入力してください",true);
-  if(name.length>20) return msg("名前は20文字以内にしてください",true);
-  try {
-    const invite=await db.collection("inviteCodes").doc(code).get();
-    if(!invite.exists||!invite.data().active) return msg("招待コードが無効です",true);
-    const gid=invite.data().groupId;
-    const ref=db.collection("groups").doc(gid);
-    const existing=await ref.collection("members").doc(uid).get();
-    if(existing.exists) {
-      groupId=gid; me=existing.data();
-      localStorage.setItem("rotaGroup",gid);
-      await enterGroup(); return;
-    }
-    // 参加前はメンバー一覧を取得できないため、ここでは人数確認を行わない
-    await ref.collection("members").doc(uid).set({
-      uid,name,role:"member",inviteCode:code,
-      joinedAt:firebase.firestore.FieldValue.serverTimestamp()
-    });
-    groupId=gid; me={uid,name,role:"member"};
-    localStorage.setItem("rotaGroup",gid);
-    await enterGroup();
-    msg("グループに参加しました");
-  } catch(e) {
-    console.error(e); msg("参加できませんでした："+e.message,true);
-  }
-}
-
-async function enterGroup() {
-  try {
-    const snap=await groupRef().get();
-    if(!snap.exists) throw new Error("グループが見つかりません");
-    group=snap.data();
-    isAdmin=me.role==="admin";
-    $("groupName").textContent=group.name;
-    $("myName").textContent="参加者："+me.name;
-    $("roleBadge").textContent=isAdmin?"管理者":"メンバー";
-    $("adminPanel").classList.toggle("hidden",!isAdmin);
-    $("adminSettings").classList.toggle("hidden",!isAdmin);
-    $("adminInvite").classList.toggle("hidden",!isAdmin);
-    $("scheduleSave").classList.toggle("hidden",!isAdmin);
-    $("monthPicker").value=defaultMonth();
-    if(isAdmin) await loadInvite();
-    await loadMonth();
-    show("app");
-  } catch(e) {
-    console.error(e); localStorage.removeItem("rotaGroup");
-    show("start"); msg("グループを読み込めません："+e.message,true);
-  }
-}
-
-async function loadInvite() {
-  try {
-    const s=await groupRef().collection("private").doc("invite").get();
-    $("inviteText").textContent=s.exists?s.data().code:"未設定";
-  } catch(e) { console.error(e); }
-}
-async function copyInvite() {
-  const code=$("inviteText").textContent;
-  try { await navigator.clipboard.writeText(code); msg("招待コードをコピーしました"); }
-  catch(e) { msg("コピーできませんでした。コードを長押ししてコピーしてください",true); }
-}
-async function regenerateInvite() {
-  if(!confirm("現在の招待コードを無効にして、新しいコードを発行しますか？")) return;
-  try {
-    const privateRef=groupRef().collection("private").doc("invite");
-    const old=await privateRef.get();
-    const newCode=makeCode();
-    if(old.exists) await db.collection("inviteCodes").doc(old.data().code).update({active:false});
-    await db.collection("inviteCodes").doc(newCode).set({
-      groupId,ownerId:uid,active:true,
-      createdAt:firebase.firestore.FieldValue.serverTimestamp()
-    });
-    await privateRef.set({code:newCode});
-    await loadInvite(); msg("新しい招待コードを発行しました");
-  } catch(e) { msg("再発行できません："+e.message,true); }
-}
-
-async function loadMonth() {
-  monthKey=$("monthPicker").value;
-  if(!monthKey) return;
-  try {
-    let snap=await monthRef().get();
-    if(!snap.exists&&isAdmin) {
-      const first=new Date(monthKey+"-01T00:00:00");
-      const deadline=new Date(first);
-      deadline.setDate(first.getDate()-7);
-      await monthRef().set({
-        required:{},schedule:{},deadlineDays:7,
-        deadlineAt:firebase.firestore.Timestamp.fromDate(deadline)
-      });
-      snap=await monthRef().get();
-    }
-    monthData=snap.exists?snap.data():{};
-    const days=monthDates(monthKey);
-    const deadlineDays=Number(monthData.deadlineDays??7);
-    const first=new Date(monthKey+"-01T00:00:00");
-    const deadline=new Date(first);
-    deadline.setDate(first.getDate()-deadlineDays);
-    $("deadlineInfo").textContent=`希望提出締切：${deadline.getFullYear()}/${deadline.getMonth()+1}/${deadline.getDate()}（月初の${deadlineDays}日前）`;
-    $("deadlineDays").value=deadlineDays;
-    const closed=Date.now()>deadline.getTime();
-    $("wishSave").disabled=closed;
-    $("wishList").innerHTML=days.map(day=>`
-      <div class="day">
-        <div class="dayhead">
-          <strong>${fmtDate(day)}</strong>
-          <select id="wish-${day}" ${closed?"disabled":""}>
-            <option value="available">出勤できる</option>
-            <option value="maybe">できれば出勤</option>
-            <option value="off">休み希望</option>
-          </select>
-        </div>
-      </div>`).join("");
-    $("deadlineInfo").classList.toggle("error",closed);
-    if(closed) $("deadlineInfo").textContent+=" ／ 締切を過ぎています";
-    await loadMyWish();
-    if(isAdmin) {
-      await loadAdminData();
-      renderRequired();
-    }
-    renderSchedule();
-  } catch(e) {
-    console.error(e); msg("月データを読み込めません："+e.message,true);
-  }
-}
+/* 自分の希望を読み込む */
 async function loadMyWish() {
   try {
     const s=await wishRef().doc(uid).get();
+
     if(s.exists) {
       const days=s.data().days||{};
+
       Object.entries(days).forEach(([day,value])=>{
         const el=$("wish-"+day);
         if(el) el.value=value;
       });
     }
-  } catch(e) { console.error(e); }
+
+  } catch(e) {
+    console.error(e);
+  }
 }
+
+/* 希望を保存 */
 async function saveWishes() {
   const days={};
+
   monthDates(monthKey).forEach(day=>{
     const el=$("wish-"+day);
     if(el) days[day]=el.value;
   });
+
   try {
     await wishRef().doc(uid).set({
-      uid,name:me.name,days,
+      uid,
+      name:me.name,
+      days,
       updatedAt:firebase.firestore.FieldValue.serverTimestamp()
     });
+
     msg("希望を保存しました");
-  } catch(e) { msg("保存できません："+e.message,true); }
+
+    if(isAdmin) await loadAdminData();
+
+  } catch(e) {
+    msg("保存できません："+e.message,true);
+  }
 }
-async function saveDeadline() {
-  const n=Number($("deadlineDays").value);
-  if(!Number.isInteger(n)||n<0||n>28) return msg("0〜28日の範囲で入力してください",true);
-  try {
-    const first=new Date(monthKey+"-01T00:00:00");
-    const d=new Date(first); d.setDate(first.getDate()-n);
-    await monthRef().set({
-      deadlineDays:n,
-      deadlineAt:firebase.firestore.Timestamp.fromDate(d)
-    },{merge:true});
-    await loadMonth(); msg("締切を保存しました");
-  } catch(e) { msg("締切を保存できません："+e.message,true); }
-}
+
+/* メンバーと希望を読み込む */
 async function loadAdminData() {
-  if(!isAdmin) return;
   try {
-    const [ms,ws]=await Promise.all([memberRef().get(),wishRef().get()]);
+    const [ms,ws]=await Promise.all([
+      memberRef().get(),
+      wishRef().get()
+    ]);
+
     members=ms.docs.map(d=>d.data());
+
     wishes={};
     ws.docs.forEach(d=>wishes[d.id]=d.data());
-    $("memberList").innerHTML=members.map(m=>
-      `<div class="member"><span>${esc(m.name)}</span><span class="pill">${m.role==="admin"?"管理者":"メンバー"}</span></div>`
-    ).join("");
-  } catch(e) { msg("提出状況を取得できません："+e.message,true); }
+
+    if(isAdmin) {
+      $("memberList").innerHTML=members.map(m=>
+        `<div class="member">
+          <span>${esc(m.name)}</span>
+          <span class="pill">${m.role==="admin"?"管理者":"メンバー"}</span>
+        </div>`
+      ).join("");
+    }
+
+  } catch(e) {
+    msg("提出状況を取得できません："+e.message,true);
+  }
 }
+
+/* 必要人数 */
 function renderRequired() {
   const days=monthDates(monthKey);
   const required=monthData.required||{};
+
   $("requiredList").innerHTML=days.map(day=>`
     <div class="dayhead" style="padding:6px 0">
       <strong>${fmtDate(day)}</strong>
-      <input type="number" min="0" max="10" value="${Number(required[day]||0)}" id="req-${day}" style="width:85px">
-    </div>`).join("");
+      <input type="number" min="0" max="10"
+        value="${Number(required[day]||0)}"
+        id="req-${day}" style="width:85px">
+    </div>
+  `).join("");
 }
+
 async function saveRequired() {
   const required={};
+
   monthDates(monthKey).forEach(day=>{
-    required[day]=Math.max(0,Math.min(10,Number($("req-"+day).value)||0));
+    required[day]=Math.max(
+      0,
+      Math.min(10,Number($("req-"+day).value)||0)
+    );
   });
+
   try {
     await monthRef().set({required},{merge:true});
     monthData.required=required;
     msg("必要人数を保存しました");
-  } catch(e) { msg("保存できません："+e.message,true); }
+  } catch(e) {
+    msg("保存できません："+e.message,true);
+  }
 }
 
+/* 自動シフト作成 */
 function makeSchedule() {
   if(!isAdmin) return;
+
   const days=monthDates(monthKey);
   const required=monthData.required||{};
   const result={};
   const counts={};
+
   members.forEach(m=>counts[m.uid]=0);
 
   days.forEach(day=>{
     const need=Number(required[day]||0);
+
     const ranked=members.map(m=>{
       const status=wishes[m.uid]?.days?.[day]||"maybe";
       const score=status==="available"?0:status==="maybe"?1:99;
-      return {m,score,count:counts[m.uid]||0};
+
+      return {
+        m,
+        score,
+        count:counts[m.uid]||0
+      };
     }).filter(x=>x.score<99);
+
     ranked.sort((a,b)=>a.score-b.score||a.count-b.count);
+
     result[day]=ranked.slice(0,need).map(x=>x.m.uid);
-    result[day].forEach(id=>counts[id]=(counts[id]||0)+1);
+
+    result[day].forEach(id=>{
+      counts[id]=(counts[id]||0)+1;
+    });
   });
+
   scheduleDraft=result;
   renderSchedule();
+
   msg("自動シフトを作成しました。内容を確認して保存してください");
 }
+
+/* シフト表 */
 function renderSchedule() {
   const days=monthDates(monthKey);
   const saved=monthData.schedule||{};
-  if(!Object.keys(scheduleDraft).length) scheduleDraft=JSON.parse(JSON.stringify(saved));
+
   $("scheduleList").innerHTML=days.map(day=>{
     const ids=scheduleDraft[day]||saved[day]||[];
-    const names=ids.map(id=>members.find(m=>m.uid===id)?.name||"不明").join("、");
-    if(!isAdmin) return `<div class="day"><strong>${fmtDate(day)}</strong><p>${esc(names||"未作成")}</p></div>`;
+
+    const names=ids.map(id=>
+      members.find(m=>m.uid===id)?.name||"不明"
+    ).join("、");
+
+    if(!isAdmin) {
+      return `
+        <div class="day">
+          <strong>${fmtDate(day)}</strong>
+          <p>${esc(names||"未作成")}</p>
+        </div>
+      `;
+    }
+
     const checks=members.map(m=>`
       <label class="checkrow">
-        <input type="checkbox" data-day="${day}" data-uid="${m.uid}" ${ids.includes(m.uid)?"checked":""}>
+        <input type="checkbox"
+          data-day="${day}"
+          data-uid="${m.uid}"
+          ${ids.includes(m.uid)?"checked":""}>
         ${esc(m.name)}
-      </label>`).join("");
-    return `<div class="day"><strong>${fmtDate(day)}</strong><div class="small">担当：${esc(names||"未設定")}</div><div class="daychecks">${checks}</div></div>`;
+      </label>
+    `).join("");
+
+    return `
+      <div class="day">
+        <strong>${fmtDate(day)}</strong>
+        <div class="small">担当：${esc(names||"未設定")}</div>
+        <div class="daychecks">${checks}</div>
+      </div>
+    `;
   }).join("");
+
   if(isAdmin) {
-    $("scheduleList").querySelectorAll("input[type=checkbox]").forEach(el=>{
+    $("scheduleList").querySelectorAll('input[type="checkbox"]').forEach(el=>{
       el.addEventListener("change",()=>{
-        const day=el.dataset.day,id=el.dataset.uid;
+        const day=el.dataset.day;
+        const id=el.dataset.uid;
+
         scheduleDraft[day]=scheduleDraft[day]||[];
+
         if(el.checked) {
-          if(!scheduleDraft[day].includes(id)) scheduleDraft[day].push(id);
+          if(!scheduleDraft[day].includes(id)) {
+            scheduleDraft[day].push(id);
+          }
         } else {
           scheduleDraft[day]=scheduleDraft[day].filter(x=>x!==id);
         }
@@ -560,17 +689,37 @@ function renderSchedule() {
     });
   }
 }
+
+/* シフト保存 */
 async function saveSchedule() {
   try {
-    await monthRef().set({schedule:scheduleDraft},{merge:true});
+    await monthRef().set({
+      schedule:scheduleDraft
+    },{merge:true});
+
     monthData.schedule=scheduleDraft;
-    renderSchedule(); msg("シフト表を保存しました");
-  } catch(e) { msg("保存できません："+e.message,true); }
+    renderSchedule();
+
+    msg("シフト表を保存しました");
+
+  } catch(e) {
+    msg("保存できません："+e.message,true);
+  }
 }
+
+/* グループ登録解除 */
 async function logoutGroup() {
   if(!confirm("この端末のグループ登録を解除しますか？グループのデータは削除されません。")) return;
+
   localStorage.removeItem("rotaGroup");
-  groupId=null; me=null; group=null; members=[]; wishes={}; scheduleDraft={};
+
+  groupId=null;
+  me=null;
+  group=null;
+  members=[];
+  wishes={};
+  scheduleDraft={};
+
   show("start");
 }
 </script>
