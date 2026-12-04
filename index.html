@@ -210,7 +210,11 @@ function defaultMonth() {
 auth.onAuthStateChanged(async user=>{
   if(!user) {
     try { await auth.signInAnonymously(); }
-    catch(e){ msg("ログインできません。Firebaseの匿名ログイン設定を確認してください。",true); }
+    catch(e){
+  console.error("Firebaseログインエラー:",e);
+  msg("ログインエラー："+e.code+" / "+e.message,true);
+  show("start");
+}
     return;
   }
   uid=user.uid;
