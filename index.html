@@ -139,7 +139,8 @@ document.getElementById("nextButton").onclick = () => {
       "招待コードを入力してください。";
     return;
   }
-
+  document.getElementById("memberName").value =
+    localStorage.getItem("memberName") || "";
   inviteScreen.classList.add("hidden");
   nameScreen.classList.remove("hidden");
 };
@@ -179,12 +180,6 @@ document.getElementById("finishButton").addEventListener("click", () => {
     localStorage.setItem("memberName", name);
   }
 });
-  // 保存した名前を読み込む
-const savedName = localStorage.getItem("memberName");
-
-if (savedName) {
-  document.getElementById("memberName").value = savedName;
-}
 </script>
 </body>
 </html>
