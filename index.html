@@ -235,7 +235,52 @@ auth.onAuthStateChanged(async user=>{
   show("start");
 });
 
-async function createGroup() {
+async function loadMonth() {
+  monthKey=$("monthPicker").value;
+  if(!monthKey) return;
+  try {
+    let snap=await monthRef().get();
+    if(!snap.exists&&isAdmin) {
+      await monthRef().set({
+        required:{},schedule:{}
+      });
+      snap=await monthRef().get();
+    }
+    monthData=snap.exists?snap.data():{};
+    const days=monthDates(monthKey);
+
+    $("deadlineInfo").textContent="提出期限なし";
+    $("deadlineInfo").classList.remove("error");
+
+    if($("deadlineDays")) $("deadlineDays").value=0;
+
+    $("wishSave").disabled=false;
+
+    $("wishList").innerHTML=days.map(day=>`
+      <div class="day">
+        <div class="dayhead">
+          <strong>${fmtDate(day)}</strong>
+          <select id="wish-${day}">
+            <option value="available">出勤できる</option>
+            <option value="maybe">できれば出勤</option>
+            <option value="off">休み希望</option>
+          </select>
+        </div>
+      </div>`).join("");
+
+    await loadMyWish();
+
+    if(isAdmin) {
+      await loadAdminData();
+      renderRequired();
+    }
+    renderSchedule();
+  } catch(e) {
+    console.error(e);
+    msg("月データを読み込めません："+e.message,true);
+  }
+}
+
   const name=$("newGroupName").value.trim();
   if(!name) return msg("グループ名を入力してください",true);
   try {
