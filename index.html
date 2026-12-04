@@ -179,6 +179,12 @@ document.getElementById("finishButton").addEventListener("click", () => {
     localStorage.setItem("memberName", name);
   }
 });
+  // 保存した名前を読み込む
+const savedName = localStorage.getItem("memberName");
+
+if (savedName) {
+  document.getElementById("memberName").value = savedName;
+}
 </script>
 </body>
 </html>
