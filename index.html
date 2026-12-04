@@ -275,8 +275,7 @@ async function joinGroup() {
       localStorage.setItem("rotaGroup",gid);
       await enterGroup(); return;
     }
-    const people=await ref.collection("members").get();
-    if(people.size>=10) return msg("このグループは最大人数に達しています",true);
+    // 参加前はメンバー一覧を取得できないため、ここでは人数確認を行わない
     await ref.collection("members").doc(uid).set({
       uid,name,role:"member",inviteCode:code,
       joinedAt:firebase.firestore.FieldValue.serverTimestamp()
