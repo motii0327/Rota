@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rota</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #f4f8ff;
+      font-family: sans-serif;
+      color: #24324a;
+    }
+    .container {
+      width: 90%;
+      max-width: 380px;
+      padding: 32px 24px;
+      background: white;
+      border-radius: 20px;
+      text-align: center;
+      box-shadow: 0 8px 28px rgba(30, 70, 130, .08);
+    }
+    h1 {
+      color: #3478e5;
+      font-size: 34px;
+      margin: 0 0 10px;
+    }
+    p { color: #718096; }
+    input {
+      width: 100%;
+      padding: 15px;
+      margin: 18px 0 12px;
+      border: 1px solid #d5dfef;
+      border-radius: 12px;
+      font-size: 16px;
+    }
+    button {
+      width: 100%;
+      padding: 15px;
+      border: 0;
+      border-radius: 12px;
+      background: #3478e5;
+      color: white;
+      font-size: 16px;
+      font-weight: bold;
+    }
+    #message {
+      min-height: 22px;
+      font-size: 14px;
+      color: #d34b4b;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <h1>Rota</h1>
+    <p>招待コードを入力してグループに参加しよう</p>
+    <input id="inviteCode" type="text" placeholder="招待コードを入力">
+    <button onclick="joinGroup()">参加する</button>
+    <p id="message"></p>
+  </main>
+
+  <script>
+    function joinGroup() {
+      const code = document.getElementById("inviteCode").value.trim();
+      const message = document.getElementById("message");
+
+      if (!code) {
+        message.textContent = "招待コードを入力してください";
+        return;
+      }
+
+      message.textContent = "招待コードの確認機能は次の段階で追加します";
+    }
+  </script>
+</body>
+</html>
