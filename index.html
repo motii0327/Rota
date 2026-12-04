@@ -1,82 +1,177 @@
-<!DOCTYPE html>
+
+<!doctype html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Rota</title>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: #f4f8ff;
-      font-family: sans-serif;
-      color: #24324a;
-    }
-    .container {
-      width: 90%;
-      max-width: 380px;
-      padding: 32px 24px;
-      background: white;
-      border-radius: 20px;
-      text-align: center;
-      box-shadow: 0 8px 28px rgba(30, 70, 130, .08);
-    }
-    h1 {
-      color: #3478e5;
-      font-size: 34px;
-      margin: 0 0 10px;
-    }
-    p { color: #718096; }
-    input {
-      width: 100%;
-      padding: 15px;
-      margin: 18px 0 12px;
-      border: 1px solid #d5dfef;
-      border-radius: 12px;
-      font-size: 16px;
-    }
-    button {
-      width: 100%;
-      padding: 15px;
-      border: 0;
-      border-radius: 12px;
-      background: #3478e5;
-      color: white;
-      font-size: 16px;
-      font-weight: bold;
-    }
-    #message {
-      min-height: 22px;
-      font-size: 14px;
-      color: #d34b4b;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rota - シフト管理</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  padding: 20px;
+  display: grid;
+  place-items: center;
+  background: #f4f8ff;
+  color: #172554;
+  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+}
+main {
+  width: 100%;
+  max-width: 420px;
+  padding: 28px 22px;
+  background: white;
+  border-radius: 22px;
+  box-shadow: 0 8px 30px #1e40af14;
+}
+.logo {
+  color: #2563eb;
+  font-size: 28px;
+  font-weight: 800;
+}
+h1 { font-size: 21px; }
+p {
+  color: #64748b;
+  line-height: 1.6;
+  font-size: 14px;
+}
+label {
+  display: block;
+  margin: 22px 0 8px;
+  font-weight: 700;
+}
+input {
+  width: 100%;
+  padding: 15px;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  font-size: 16px;
+}
+button {
+  width: 100%;
+  padding: 15px;
+  margin-top: 16px;
+  border: 0;
+  border-radius: 12px;
+  background: #2563eb;
+  color: white;
+  font-size: 16px;
+  font-weight: 700;
+}
+.secondary {
+  background: #eaf1ff;
+  color: #1d4ed8;
+  margin-top: 10px;
+}
+.hidden { display: none; }
+.notice {
+  margin-top: 18px;
+  padding: 12px;
+  border-radius: 10px;
+  background: #eff6ff;
+}
+.error {
+  min-height: 22px;
+  margin-top: 8px;
+  color: #dc2626;
+}
+</style>
 </head>
 <body>
-  <main class="container">
-    <h1>Rota</h1>
-    <p>招待コードを入力してグループに参加しよう</p>
-    <input id="inviteCode" type="text" placeholder="招待コードを入力">
-    <button onclick="joinGroup()">参加する</button>
-    <p id="message"></p>
-  </main>
+<main>
+  <div class="logo">Rota</div>
 
-  <script>
-    function joinGroup() {
-      const code = document.getElementById("inviteCode").value.trim();
-      const message = document.getElementById("message");
+  <section id="inviteScreen">
+    <h1>招待コードを入力</h1>
+    <p>グループから受け取った招待コードを入力してください。</p>
 
-      if (!code) {
-        message.textContent = "招待コードを入力してください";
-        return;
-      }
+    <label for="inviteCode">招待コード</label>
+    <input id="inviteCode" type="text"
+      placeholder="招待コードを入力">
+    <div id="inviteError" class="error"></div>
 
-      message.textContent = "招待コードの確認機能は次の段階で追加します";
-    }
-  </script>
+    <button id="nextButton">次へ</button>
+
+    <div class="notice">
+      <p>※現在は画面確認用です。招待コードの本当の照合機能はまだありません。</p>
+    </div>
+  </section>
+
+  <section id="nameScreen" class="hidden">
+    <h1>名前を登録</h1>
+    <p>グループ内で表示する名前を入力してください。</p>
+
+    <label for="memberName">あなたの名前</label>
+    <input id="memberName" type="text"
+      placeholder="名前を入力">
+    <div id="nameError" class="error"></div>
+
+    <button id="finishButton">登録する</button>
+    <button id="backButton" class="secondary">戻る</button>
+
+    <div class="notice">
+      <p>※名前の保存はFirebase接続後に使えるようになります。</p>
+    </div>
+  </section>
+
+  <section id="doneScreen" class="hidden">
+    <h1>入力できました！</h1>
+    <p id="doneMessage"></p>
+    <div class="notice">
+      <p>ここまでが画面確認用です。次の段階でFirebaseと接続します。</p>
+    </div>
+    <button id="restartButton">最初に戻る</button>
+  </section>
+</main>
+
+<script>
+const inviteScreen = document.getElementById("inviteScreen");
+const nameScreen = document.getElementById("nameScreen");
+const doneScreen = document.getElementById("doneScreen");
+
+document.getElementById("nextButton").onclick = () => {
+  const code = document.getElementById("inviteCode").value.trim();
+  document.getElementById("inviteError").textContent = "";
+
+  if (!code) {
+    document.getElementById("inviteError").textContent =
+      "招待コードを入力してください。";
+    return;
+  }
+
+  inviteScreen.classList.add("hidden");
+  nameScreen.classList.remove("hidden");
+};
+
+document.getElementById("backButton").onclick = () => {
+  nameScreen.classList.add("hidden");
+  inviteScreen.classList.remove("hidden");
+};
+
+document.getElementById("finishButton").onclick = () => {
+  const name = document.getElementById("memberName").value.trim();
+  document.getElementById("nameError").textContent = "";
+
+  if (!name) {
+    document.getElementById("nameError").textContent =
+      "名前を入力してください。";
+    return;
+  }
+
+  document.getElementById("doneMessage").textContent =
+    name + " さん、入力ありがとう！";
+
+  nameScreen.classList.add("hidden");
+  doneScreen.classList.remove("hidden");
+};
+
+document.getElementById("restartButton").onclick = () => {
+  document.getElementById("inviteCode").value = "";
+  document.getElementById("memberName").value = "";
+  doneScreen.classList.add("hidden");
+  inviteScreen.classList.remove("hidden");
+};
+</script>
 </body>
 </html>
